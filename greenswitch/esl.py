@@ -77,16 +77,6 @@ class ESLProtocol(object):
     def receive_events(self):
         buf = ''
         while self._run:
-            try:
-                data = self.sock_file.readline()
-                if data is not None:
-                    data = data.decode('utf-8')
-            except Exception:
-                self._run = False
-                self.connected = False
-                self.sock.close()
-                # logging.exception("Error reading from socket.")
-                break
 
             if not data:
                 if self.connected:
