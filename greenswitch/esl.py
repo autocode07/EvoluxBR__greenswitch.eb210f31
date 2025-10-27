@@ -371,7 +371,9 @@ class OutboundSession(ESLProtocol):
         return resp.data
 
     def park(self):
-        self.call_command('park')
+        """TODO: Implement this function"""
+        resp = self.call_command('park')
+        return resp.data
 
     def linger(self):
         self.send('linger')
