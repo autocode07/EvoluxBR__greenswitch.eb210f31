@@ -240,21 +240,14 @@ class InboundESL(ESLProtocol):
         self.connected = False
 
     def connect(self):
+        """TODO: Implement this function"""
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.settimeout(self.timeout)
-        try:
-            self.sock.connect((self.host, self.port))
-        except socket.timeout:
-            raise NotConnectedError('Connection timed out after %s seconds'
-                                    % self.timeout)
-        self.connected = True
-        self.sock.settimeout(None)
+        self.sock.connect((self.host, self.port))
         self.sock_file = self.sock.makefile('rb')
+        self.connected = True
         self.start_event_handlers()
         self._auth_request_event.wait()
-        if not self.connected:
-            raise NotConnectedError('Server closed connection, check '
-                                    'FreeSWITCH config.')
         self.authenticate()
 
     def authenticate(self):
