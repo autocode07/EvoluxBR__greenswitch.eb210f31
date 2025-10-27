@@ -513,27 +513,6 @@ class OutboundSession(ESLProtocol):
 
 
 class OutboundESLServer(object):
-    def __init__(self, bind_address='127.0.0.1', bind_port=8000,
-                 application=None, max_connections=100):
-        self.bind_address = bind_address
-        if not isinstance(bind_port, (list, tuple)):
-            bind_port = [bind_port]
-        if not bind_port:
-            raise ValueError('bind_port must be a string or list with port '
-                             'numbers')
-
-        self.bind_port = bind_port
-        self.max_connections = max_connections
-        self.connection_count = 0
-        if not application:
-            raise ValueError('You need an Application to control your calls.')
-        self.application = application
-        self._greenlets = set()
-        self._running = False
-        self.server = None
-        logging.info('Starting OutboundESLServer at %s:%s' %
-                     (self.bind_address, self.bind_port))
-        self.bound_port = None
 
     def listen(self):
         self.server = socket.socket()
