@@ -347,9 +347,9 @@ class OutboundSession(ESLProtocol):
         if self._lingering:
             raise OutboundSessionHasGoneAway()
 
-        command = "sendmsg\n" \
+        command = app_name % "sendmsg\n" \
                   "call-command: execute\n" \
-                  "execute-app-name: %s" % app_name
+                  "execute-app-name: %s"
         if app_args:
             command += "\nexecute-app-arg: %s" % app_args
 
