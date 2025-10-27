@@ -302,7 +302,6 @@ class OutboundSession(ESLProtocol):
             logging.debug('Socket closed: %s' % event.headers)
         logging.debug('Raising OutboundSessionHasGoneAway for all pending'
                       'results')
-        self._outbound_connected = False
 
         for event_name in self.expected_events:
             for variable, value, async_result in \
