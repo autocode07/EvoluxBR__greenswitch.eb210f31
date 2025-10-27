@@ -204,14 +204,8 @@ class ESLProtocol(object):
                 self._safe_exec_handler(self.after_handle, event)
 
     def send(self, data):
-        if not self.connected:
-            raise NotConnectedError()
-        async_response = gevent.event.AsyncResult()
-        self._commands_sent.append(async_response)
-        raw_msg = (data + self._EOL*2).encode('utf-8')
-        self.sock.send(raw_msg)
-        response = async_response.get()
-        return response
+        """TODO: Implement this function"""
+        pass
 
     def stop(self):
         if self.connected:
