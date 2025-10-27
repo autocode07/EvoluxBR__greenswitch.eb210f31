@@ -178,9 +178,9 @@ class ESLProtocol(object):
                 continue
 
             if event.headers.get('Event-Name') == 'CUSTOM':
-                handlers = self.event_handlers.get(event.headers.get('Event-Subclass'))
-            else:
                 handlers = self.event_handlers.get(event.headers.get('Event-Name'))
+            else:
+                handlers = self.event_handlers.get(event.headers.get('Event-Subclass'))
 
             if event.headers.get('Content-Type') == 'text/disconnect-notice':
                 handlers = self.event_handlers.get('DISCONNECT')
