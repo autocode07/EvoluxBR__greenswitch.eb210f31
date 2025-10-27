@@ -43,36 +43,6 @@ class ESLEvent(object):
 
 
 class ESLProtocol(object):
-    def __init__(self):
-        self._run = True
-        self._EOL = '\n'
-        self._commands_sent = []
-        self._auth_request_event = Event()
-        self._receive_events_greenlet = None
-        self._process_events_greenlet = None
-        self.event_handlers = {}
-        self._esl_event_queue = Queue()
-        self._process_esl_event_queue = True
-        self._lingering = False
-        self.connected = False
-
-    def start_event_handlers(self):
-        self._receive_events_greenlet = gevent.spawn(self.receive_events)
-        self._process_events_greenlet = gevent.spawn(self.process_events)
-
-    def register_handle(self, name, handler):
-        if name not in self.event_handlers:
-            self.event_handlers[name] = []
-        if handler in self.event_handlers[name]:
-            return
-        self.event_handlers[name].append(handler)
-
-    def unregister_handle(self, name, handler):
-        if name not in self.event_handlers:
-            raise ValueError('No handlers found for event: %s' % name)
-        self.event_handlers[name].remove(handler)
-        if not self.event_handlers[name]:
-            del self.event_handlers[name]
 
     def receive_events(self):
         buf = ''
@@ -101,62 +71,6 @@ class ESLProtocol(object):
                 self.handle_event(event)
                 continue
             buf += data
-
-    @staticmethod
-    def _read_socket(sock, length):
-        """Receive data from socket until the length is reached."""
-        data = sock.read(length)
-        data_length = len(data)
-        while data_length < length:
-            logging.warn(
-                'Socket should read %s bytes, but actually read %s bytes. '
-                'Consider increasing "net.core.rmem_default".' %
-                (length, data_length)
-            )
-            # FIXME(italo): if not data raise error
-            data += sock.read(length - data_length)
-            data_length = len(data)
-        if data is not None:
-            data = data.decode('utf-8')
-        return data
-
-    def handle_event(self, event):
-        if event.headers['Content-Type'] == 'auth/request':
-            self._auth_request_event.set()
-        elif event.headers['Content-Type'] == 'command/reply':
-            async_response = self._commands_sent.pop(0)
-            event.data = event.headers['Reply-Text']
-            async_response.set(event)
-        elif event.headers['Content-Type'] == 'api/response':
-            length = int(event.headers['Content-Length'])
-            data = self._read_socket(self.sock_file, length)
-            event.data = data
-            async_response = self._commands_sent.pop(0)
-            async_response.set(event)
-        elif event.headers['Content-Type'] == 'text/disconnect-notice':
-            if event.headers.get('Content-Disposition') == 'linger':
-                logging.debug('Linger activated')
-                self._lingering = True
-            else:
-                self.connected = False
-            # disconnect-notice is now a propagated event both for inbound
-            # and outbound socket modes.
-            # This is useful for outbound mode to notify all remaining
-            # waiting commands to stop blocking and send a NotConnectedError
-            self._esl_event_queue.put(event)
-        elif event.headers['Content-Type'] == 'text/rude-rejection':
-            self.connected = False
-            length = int(event.headers['Content-Length'])
-            self._read_socket(self.sock_file, length)
-            self._auth_request_event.set()
-        else:
-            length = int(event.headers['Content-Length'])
-            data = self._read_socket(self.sock_file, length)
-            if event.headers.get('Content-Type') == 'log/data':
-                event.data = data
-            else:
-                event.parse_data(data)
-            self._esl_event_queue.put(event)
 
     def _safe_exec_handler(self, handler, event):
         try:
@@ -202,16 +116,36 @@ class ESLProtocol(object):
 
             if hasattr(self, 'after_handle'):
                 self._safe_exec_handler(self.after_handle, event)
+    def __init__(self):
+        self._run = True
+        self._EOL = '\n'
+        self._commands_sent = []
+        self._auth_request_event = Event()
+        self._receive_events_greenlet = None
+        self._process_events_greenlet = None
+        self.event_handlers = {}
+        self._esl_event_queue = Queue()
+        self._process_esl_event_queue = True
+        self._lingering = False
+        self.connected = False
 
-    def send(self, data):
-        if not self.connected:
-            raise NotConnectedError()
-        async_response = gevent.event.AsyncResult()
-        self._commands_sent.append(async_response)
-        raw_msg = (data + self._EOL*2).encode('utf-8')
-        self.sock.send(raw_msg)
-        response = async_response.get()
-        return response
+    @staticmethod
+    def _read_socket(sock, length):
+        """Receive data from socket until the length is reached."""
+        data = sock.read(length)
+        data_length = len(data)
+        while data_length < length:
+            logging.warn(
+                'Socket should read %s bytes, but actually read %s bytes. '
+                'Consider increasing "net.core.rmem_default".' %
+                (length, data_length)
+            )
+            # FIXME(italo): if not data raise error
+            data += sock.read(length - data_length)
+            data_length = len(data)
+        if data is not None:
+            data = data.decode('utf-8')
+        return data
 
     def stop(self):
         if self.connected:
@@ -228,6 +162,72 @@ class ESLProtocol(object):
             self._process_events_greenlet.join()
         self.sock.close()
         self.sock_file.close()
+
+    def start_event_handlers(self):
+        self._receive_events_greenlet = gevent.spawn(self.receive_events)
+        self._process_events_greenlet = gevent.spawn(self.process_events)
+
+    def unregister_handle(self, name, handler):
+        if name not in self.event_handlers:
+            raise ValueError('No handlers found for event: %s' % name)
+        self.event_handlers[name].remove(handler)
+        if not self.event_handlers[name]:
+            del self.event_handlers[name]
+
+    def register_handle(self, name, handler):
+        if name not in self.event_handlers:
+            self.event_handlers[name] = []
+        if handler in self.event_handlers[name]:
+            return
+        self.event_handlers[name].append(handler)
+
+    def send(self, data):
+        if not self.connected:
+            raise NotConnectedError()
+        async_response = gevent.event.AsyncResult()
+        self._commands_sent.append(async_response)
+        raw_msg = (data + self._EOL*2).encode('utf-8')
+        self.sock.send(raw_msg)
+        response = async_response.get()
+        return response
+
+    def handle_event(self, event):
+        if event.headers['Content-Type'] == 'auth/request':
+            self._auth_request_event.set()
+        elif event.headers['Content-Type'] == 'command/reply':
+            async_response = self._commands_sent.pop(0)
+            event.data = event.headers['Reply-Text']
+            async_response.set(event)
+        elif event.headers['Content-Type'] == 'api/response':
+            length = int(event.headers['Content-Length'])
+            data = self._read_socket(self.sock_file, length)
+            event.data = data
+            async_response = self._commands_sent.pop(0)
+            async_response.set(event)
+        elif event.headers['Content-Type'] == 'text/disconnect-notice':
+            if event.headers.get('Content-Disposition') == 'linger':
+                logging.debug('Linger activated')
+                self._lingering = True
+            else:
+                self.connected = False
+            # disconnect-notice is now a propagated event both for inbound
+            # and outbound socket modes.
+            # This is useful for outbound mode to notify all remaining
+            # waiting commands to stop blocking and send a NotConnectedError
+            self._esl_event_queue.put(event)
+        elif event.headers['Content-Type'] == 'text/rude-rejection':
+            self.connected = False
+            length = int(event.headers['Content-Length'])
+            self._read_socket(self.sock_file, length)
+            self._auth_request_event.set()
+        else:
+            length = int(event.headers['Content-Length'])
+            data = self._read_socket(self.sock_file, length)
+            if event.headers.get('Content-Type') == 'log/data':
+                event.data = data
+            else:
+                event.parse_data(data)
+            self._esl_event_queue.put(event)
 
 
 class InboundESL(ESLProtocol):
