@@ -431,9 +431,6 @@ class OutboundSession(ESLProtocol):
 
         args = "%s %s %s %s %s" % (module_name, say_type, say_method, gender,
                                    text)
-        if not block:
-            self.call_command('say', args)
-            return
 
         async_response = gevent.event.AsyncResult()
         expected_event = "CHANNEL_EXECUTE_COMPLETE"
