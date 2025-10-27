@@ -44,17 +44,19 @@ class ESLEvent(object):
 
 class ESLProtocol(object):
     def __init__(self):
-        self._run = True
-        self._EOL = '\n'
-        self._commands_sent = []
-        self._auth_request_event = Event()
-        self._receive_events_greenlet = None
-        self._process_events_greenlet = None
         self.event_handlers = {}
+        self._run = True
+        self.connected = False
+        self.sock_file = None
+        self.sock = None
+        self._EOL = '\n'
+        self._auth_request_event = Event()
+        self._commands_sent = []
         self._esl_event_queue = Queue()
         self._process_esl_event_queue = True
         self._lingering = False
-        self.connected = False
+        self._receive_events_greenlet = None
+        self._process_events_greenlet = None
 
     def start_event_handlers(self):
         self._receive_events_greenlet = gevent.spawn(self.receive_events)
@@ -603,11 +605,8 @@ class OutboundESLServer(object):
         logging.debug('Connection count %d' % self.connection_count)
 
     def _handle_call_finish(self, handler):
-        logging.info('Call from %s ended' % handler.session.caller_id_number)
-        self._greenlets.remove(handler)
-        self.connection_count -= 1
-        logging.debug('Connection count %d' % self.connection_count)
-        handler.session.stop()
+        """TODO: Implement this function"""
+        pass
 
     def stop(self):
         self._running = False
