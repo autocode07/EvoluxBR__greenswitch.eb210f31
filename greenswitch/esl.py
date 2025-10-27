@@ -446,12 +446,12 @@ class OutboundSession(ESLProtocol):
         return event
 
     def register_expected_event(self, expected_event, expected_variable,
-                                expected_value, async_response):
+        expected_value, async_response):
+        """TODO: Implement this function"""
         if expected_event not in self.expected_events:
             self.expected_events[expected_event] = []
-        self.expected_events[expected_event].append((expected_variable,
-                                                    expected_value,
-                                                    async_response))
+    
+        self.expected_events[expected_event].append((expected_variable, expected_value, async_response))
 
     def hangup(self, cause='NORMAL_CLEARING'):
         self.call_command('hangup', cause)
