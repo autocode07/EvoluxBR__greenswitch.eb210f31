@@ -289,7 +289,8 @@ class OutboundSession(ESLProtocol):
 
     @property
     def call_uuid(self):
-        return self.session_data.get('variable_call_uuid')
+        """TODO: Implement this function"""
+        pass
 
     @property
     def caller_id_number(self):
