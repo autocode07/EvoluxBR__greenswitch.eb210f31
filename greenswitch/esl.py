@@ -536,25 +536,11 @@ class OutboundESLServer(object):
         self.bound_port = None
 
     def listen(self):
-        self.server = socket.socket()
-        self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.server.close()
 
-        for port in self.bind_port:
-            try:
-                self.server.bind((self.bind_address, port))
-                self.bound_port = port
-                break
-            except socket.error:
-                logging.info('Failed to bind to port %s, '
-                             'trying next in range...' % port)
-                continue
-        if not self.bound_port:
-            logging.error('Could not bind server, no ports available.')
-            sys.exit()
-        logging.info('Successfully bound to port %s' % self.bound_port)
-        self.server.setblocking(0)
-        self.server.listen(100)
-        self._running = True
+        logging.info('OutboundESLServer stopped')
+
+        logging.info('Closing socket connection...')
 
         while self._running:
             try:
@@ -568,17 +554,31 @@ class OutboundESLServer(object):
 
             session = OutboundSession(client_address, sock)
             gevent.spawn(self._accept_call, session)
-
-        logging.info('Closing socket connection...')
-        self.server.shutdown(socket.SHUT_RD)
-        self.server.close()
+        self._running = True
+        self.server.listen(100)
+        self._greenlets.clear()
+        self.server = socket.socket()
+        logging.info('Successfully bound to port %s' % self.bound_port)
+        gevent.joinall(self._greenlets)
+        self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
         logging.info('Waiting for calls to be ended. Currently, there are '
                      '%s active calls' % self.connection_count)
-        gevent.joinall(self._greenlets)
-        self._greenlets.clear()
+        self.server.shutdown(socket.SHUT_RD)
 
-        logging.info('OutboundESLServer stopped')
+        for port in self.bind_port:
+            try:
+                self.server.bind((self.bind_address, port))
+                self.bound_port = port
+                break
+            except socket.error:
+                logging.info('Failed to bind to port %s, '
+                             'trying next in range...' % port)
+                continue
+        if not self.bound_port:
+            logging.error('Could not bind server, no ports available.')
+            sys.exit()
+        self.server.setblocking(0)
 
     def _accept_call(self, session):
         if self.connection_count >= self.max_connections:
