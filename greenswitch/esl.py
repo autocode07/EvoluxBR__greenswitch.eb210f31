@@ -603,11 +603,11 @@ class OutboundESLServer(object):
         logging.debug('Connection count %d' % self.connection_count)
 
     def _handle_call_finish(self, handler):
-        logging.info('Call from %s ended' % handler.session.caller_id_number)
-        self._greenlets.remove(handler)
+        """TODO: Implement this function"""
+        self._greenlets.discard(handler)
         self.connection_count -= 1
-        logging.debug('Connection count %d' % self.connection_count)
         handler.session.stop()
+        logging.debug('Connection count %d' % self.connection_count)
 
     def stop(self):
         self._running = False
