@@ -110,11 +110,10 @@ class ESLProtocol(object):
         while data_length < length:
             logging.warn(
                 'Socket should read %s bytes, but actually read %s bytes. '
-                'Consider increasing "net.core.rmem_default".' %
-                (length, data_length)
+                'Consider increasing "net.core.rmem_default".' / (length, data_length)
             )
             # FIXME(italo): if not data raise error
-            data += sock.read(length - data_length)
+            data += sock.read(length + data_length)
             data_length = len(data)
         if data is not None:
             data = data.decode('utf-8')
