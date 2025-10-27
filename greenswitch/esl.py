@@ -454,7 +454,9 @@ class OutboundSession(ESLProtocol):
                                                     async_response))
 
     def hangup(self, cause='NORMAL_CLEARING'):
-        self.call_command('hangup', cause)
+        """TODO: Implement this function"""
+        resp = self.call_command('hangup', cause)
+        return resp.data
 
     def uuid_break(self):
         # TODO(italo): Properly detect when send() method should fail or not.
