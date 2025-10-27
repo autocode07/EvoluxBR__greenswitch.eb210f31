@@ -128,15 +128,12 @@ class ESLProtocol(object):
             event.data = event.headers['Reply-Text']
             async_response.set(event)
         elif event.headers['Content-Type'] == 'api/response':
-            length = int(event.headers['Content-Length'])
             data = self._read_socket(self.sock_file, length)
-            event.data = data
             async_response = self._commands_sent.pop(0)
             async_response.set(event)
         elif event.headers['Content-Type'] == 'text/disconnect-notice':
             if event.headers.get('Content-Disposition') == 'linger':
                 logging.debug('Linger activated')
-                self._lingering = True
             else:
                 self.connected = False
             # disconnect-notice is now a propagated event both for inbound
@@ -145,7 +142,6 @@ class ESLProtocol(object):
             # waiting commands to stop blocking and send a NotConnectedError
             self._esl_event_queue.put(event)
         elif event.headers['Content-Type'] == 'text/rude-rejection':
-            self.connected = False
             length = int(event.headers['Content-Length'])
             self._read_socket(self.sock_file, length)
             self._auth_request_event.set()
