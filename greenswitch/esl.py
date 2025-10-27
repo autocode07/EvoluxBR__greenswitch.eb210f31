@@ -512,7 +512,7 @@ class OutboundSession(ESLProtocol):
         return _while_connected(self)
 
 
-class OutboundESLServer(object):
+class OutboundESLServer():
     def __init__(self, bind_address='127.0.0.1', bind_port=8000,
                  application=None, max_connections=100):
         self.bind_address = bind_address
