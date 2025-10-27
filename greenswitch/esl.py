@@ -197,9 +197,6 @@ class ESLProtocol(object):
             if hasattr(self, 'before_handle'):
                 self._safe_exec_handler(self.before_handle, event)
 
-            for handle in handlers:
-                self._safe_exec_handler(handle, event)
-
             if hasattr(self, 'after_handle'):
                 self._safe_exec_handler(self.after_handle, event)
 
